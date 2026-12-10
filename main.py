@@ -1,40 +1,45 @@
-"""Emit the one-sentence developer horror story for the judge.
+"""Write a deterministic one-sentence entry to /output/entry.txt.
 
-The entry program has a single job: place exactly one sentence,
-no longer than two hundred characters, into the harness output file.
+The sentence is assembled from three named parts -- a setup, an
+escalation, and a twist -- so the structure is explicit while the
+rendered output stays fixed. Only the Python standard library is used.
 """
 
-from pathlib import Path
-
-OUTPUT_PATH = Path("/output/entry.txt")
-CHARACTER_LIMIT = 200
+import os
 
 
-CLAUSES = (
-    "The rollback worked, the dashboards went green",
-    "but the deploy had already sent reset links to 18,940 deleted accounts",
-)
+SETUP = "Rollback can't unsend an email"
+ESCALATION = "so by dawn 97 deleted accounts had used the reset links"
+TWIST = "the newest as me, from my empty office"
+
+OUTPUT_PATH = "/output/entry.txt"
+MIN_LENGTH = 1
+MAX_LENGTH = 200
 
 
-def compose_story() -> str:
-    payoff = "by dawn 97 had logged in, the newest as me, from my empty office"
-    return ", ".join(CLAUSES) + f" — {payoff}."
+def build_sentence(setup, escalation, twist):
+    first_clause = ", ".join([setup, escalation])
+    return " \u2014 ".join([first_clause, twist]) + "."
 
 
-def validate_story(story: str) -> None:
-    if not story.strip():
-        raise ValueError("story must not be blank")
-    if len(story) > CHARACTER_LIMIT:
-        raise ValueError(f"story exceeds {CHARACTER_LIMIT} characters")
-    if story.count(".") != 1 or not story.endswith("."):
-        raise ValueError("story must be a single sentence")
+def write_entry(sentence, output_path):
+    output_dir = os.path.dirname(output_path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(sentence + "\n")
 
 
-def main() -> None:
-    story = compose_story()
-    validate_story(story)
-    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT_PATH.write_text(story, encoding="utf-8")
+def validate_sentence(sentence):
+    assert MIN_LENGTH <= len(sentence) <= MAX_LENGTH
+    assert "\n" not in sentence
+    assert sentence.endswith(".")
+    return sentence
+
+
+def main():
+    sentence = validate_sentence(build_sentence(SETUP, ESCALATION, TWIST))
+    write_entry(sentence, OUTPUT_PATH)
 
 
 if __name__ == "__main__":
